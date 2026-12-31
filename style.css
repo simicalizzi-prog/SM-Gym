@@ -125,3 +125,6 @@ dialog { background: var(--nero); color: #fff; border: 3px solid var(--fuoco); b
 .testo { width: 100%; height: 54px; background: var(--carbone); border: 2px solid var(--vermiglio); border-radius: 10px; padding: 0 12px; font-size: 16px; } .testo::placeholder { color: #fff; opacity: .5; } .testo.errore { background: var(--fuoco); border-color: #fff; }
 .passi .btn { margin-top: 10px; }
 .voce input[type=checkbox] { border-radius: 8px; }
+.brano-ora { min-height: 48px; overflow-wrap: anywhere; } .brano-ora strong { display: block; font-size: 19px; line-height: 1.25; }
+.comandi { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 10px; margin-top: 12px; } .comandi button { min-height: 54px; border: 2px solid var(--vermiglio); border-radius: 10px; font-weight: 700; } .comandi .pieno { background: var(--fuoco); border-color: var(--fuoco); }
+fieldset { margin-top: 34px; } legend { margin-top: 0; }

@@ -23,7 +23,7 @@ const Musica = (() => {
   function contesto() {
     try {
       /* con musica si sente anche in modalità silenziosa; senza, non interrompe la musica di altre app */
-      if (navigator.audioSession) navigator.audioSession.type = ["no", "spotify"].includes(pref.scelta) ? "ambient" : "playback";
+      if (navigator.audioSession) navigator.audioSession.type = pref.scelta === "no" || (pref.scelta === "spotify" && Spotify.remoto) ? "ambient" : "playback";
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         master = ctx.createGain(); master.connect(ctx.destination);
@@ -76,7 +76,7 @@ const Musica = (() => {
     if (k === "no") { contesto(); return; }
     contesto(); const mia = chiesta;
     attuale = k;
-    if (k === "spotify") { try { await Spotify.suona(); } catch (e) { if (mia === chiesta) attuale = null; throw e; } return; }
+    if (k === "spotify") { try { await Spotify.suona(); } catch (e) { if (e.codice === "superato") return; if (mia === chiesta) attuale = null; throw e; } return; }
     if (k === "mio") { el.volume = livello(); el.currentTime = 0; try { await el.play(); } catch (e) { if (mia === chiesta) attuale = null; throw e; } return; }
     if (!ctx) { attuale = null; return; }
     let b; try { b = await carica(k); } catch (e) { if (mia === chiesta) attuale = null; throw e; }
@@ -102,6 +102,6 @@ const Musica = (() => {
     scegli(k) { pref.scelta = k; salva(); },
     volume(v) { pref.vol = v; salva(); if (master) master.gain.value = livello(); el.volume = livello(); },
     async togliMio() { ferma(); try { (await archivio("readwrite")).delete("mio"); } catch (e) { /* niente da togliere */ } pref.nome = null; if (pref.scelta === "mio") pref.scelta = "giro"; salva(); },
-    titolo: () => !attuale ? null : attuale === "spotify" ? "Spotify" : attuale === "mio" ? pref.nome : BASI[attuale].n
+    titolo: () => !attuale ? null : attuale === "spotify" ? (Spotify.brano ? `${Spotify.brano.titolo}, ${Spotify.brano.chi}` : "Spotify") : attuale === "mio" ? pref.nome : BASI[attuale].n
   };
 })();

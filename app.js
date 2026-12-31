@@ -267,17 +267,33 @@
       <p style="margin-top:10px">Fallo prima di registrare i primi carichi: su iPhone l'app sulla Home ha un archivio separato da Safari. Dopo la prima apertura funziona anche senza connessione.</p>`;
   }
 
+  let liste = null;
+  function opzioni() {
+    const v = Spotify.link, l = liste || [], c = l.some(x => x.uri === v);
+    return `${v ? "" : `<option value="">${liste ? "Scegli una playlist" : "Carico le tue playlist..."}</option>`}${v && !c ? `<option value="${esc(v)}" selected>${esc(Spotify.nome || "Link incollato")}</option>` : ""}${l.map(x => `<option value="${esc(x.uri)}" ${x.uri === v ? "selected" : ""}>${esc(x.nome)}</option>`).join("")}`;
+  }
+  function lettore() {
+    const b = Spotify.brano, su = Spotify.suonando;
+    const t = b ? `<strong>${esc(b.titolo)}</strong>${esc(b.chi)}` : Spotify.remoto ? "Questo browser non riproduce Spotify: la musica uscirà dall'app Spotify, tienila aperta." : Spotify.pronto ? "Pronto. Scegli una playlist e premi Ascolta." : "Preparo il lettore...";
+    return `<p class="brano-ora">${t}</p><div class="comandi"><button data-az="dietro" aria-label="Brano precedente">Indietro</button><button class="pieno" data-az="suona">${su ? "Pausa" : "Ascolta"}</button><button data-az="avanti" aria-label="Brano successivo">Avanti</button></div>`;
+  }
+  function caricaListe() {
+    if (liste || !Spotify.collegato || !$("#sp-lista")) return;
+    Spotify.playlist().then(l => { liste = l; const s = $("#sp-lista"); if (s) s.innerHTML = opzioni(); }, e => toast(Spotify.messaggio(e)));
+  }
+  Spotify.ascolta(() => { const l = $("#lettore"); if (l) l.innerHTML = lettore(); disegnaTimer(); }, e => { toast(Spotify.messaggio(e)); if (e.codice === "accesso" && $("#lettore")) rotta(false); });
+
   function musica() {
     const p = Musica.pref, voce = (k, n, d, ascolta) => `<div class="voce"><label><input type="radio" name="musica" value="${k}" ${p.scelta === k ? "checked" : ""}><span><strong>${esc(n)}</strong>${d}</span></label>${ascolta ? `<button data-az="assaggio" data-k="${k}" aria-label="Ascolta ${esc(n)}">Ascolta</button>` : ""}</div>`;
-    const l = Spotify.leggiLink(Spotify.link);
-    const passi = `<p>Premi il pulsante, accedi a Spotify e dai il permesso. Serve Premium. La password la scrivi solo sulla pagina di Spotify.</p>
-        <div class="btns"><button class="btn" data-az="collega">Collega Spotify</button></div>`;
-    const spot = !Spotify.possibile ? `<p class="nota">Questa è l'anteprima: il collegamento a Spotify si attiva dal sito definitivo su GitHub.</p>`
-      : Spotify.collegato ? `<p><strong>Collegato.</strong> La musica esce dall'app Spotify del telefono: tienila aperta in sottofondo.</p>
-        <label class="campo"><span>Playlist, album o brano (incolla il link di Spotify)</span><input class="testo" id="sp-link" inputmode="url" autocomplete="off" autocapitalize="none" value="${esc(Spotify.link)}" placeholder="https://open.spotify.com/playlist/..."></label>
-        <p style="margin-top:6px">Se lo lasci vuoto riprende l'ultima cosa che ascoltavi.</p>
-        <div class="voce"><label><input type="checkbox" id="sp-pausa" ${Spotify.conPausa ? "checked" : ""}><span><strong>Metti in pausa a fine recupero</strong>Togli la spunta per tenerla anche durante l'esercizio</span></label></div>
-        <div class="btns"><button class="btn" data-az="provaspot">Prova adesso</button><a class="btn linea" href="${l ? l.url : "https://open.spotify.com"}" target="_blank" rel="noopener">Apri Spotify</a><button class="btn linea" data-az="scollega">Scollega</button></div>` : passi;
+    const spot = !Spotify.possibile ? `<p class="nota">Questa è l'anteprima: Spotify funziona dal sito definitivo su GitHub.</p>`
+      : !Spotify.collegato ? `<p>Ascolti la tua musica direttamente qui, senza aprire l'app Spotify. Premi il pulsante, accedi e dai il permesso: serve Premium.</p>
+        <div class="btns"><button class="btn" data-az="collega">Collega Spotify</button></div>`
+      : `<div id="lettore">${lettore()}</div>
+        <label class="campo"><span>Cosa ascoltare</span><select id="sp-lista">${opzioni()}</select></label>
+        <label class="campo"><span>Oppure incolla un link di Spotify</span><input class="testo" id="sp-link" inputmode="url" autocomplete="off" autocapitalize="none" placeholder="https://open.spotify.com/playlist/..."></label>
+        <div class="voce"><label><input type="checkbox" id="sp-caso" ${Spotify.casuale ? "checked" : ""}><span><strong>Riproduzione casuale</strong></span></label></div>
+        <div class="voce"><label><input type="checkbox" id="sp-pausa" ${Spotify.conPausa ? "checked" : ""}><span><strong>Metti in pausa a fine recupero</strong>Togli la spunta per ascoltarla anche durante l'esercizio</span></label></div>
+        <div class="btns"><button class="btn linea" data-az="scollega">Scollega Spotify</button></div>`;
     return `<h1 style="margin-top:10px">Musica del recupero</h1>
       <p style="margin-top:12px">Parte con il timer dopo ogni serie. Negli ultimi 3 secondi senti tre segnali: è ora di ripartire.</p>
       <h2>Spotify</h2>${spot}
@@ -287,7 +303,7 @@
       ${Object.entries(Musica.BASI).map(([k, b]) => voce(k, b.n, b.d, true)).join("")}
       ${p.nome ? voce("mio", p.nome, "Il tuo brano", true) : ""}
       ${voce("no", "Nessuna musica", "Solo i segnali finali")}</fieldset>
-      <label class="campo"><span>Volume delle basi (Spotify usa il volume del telefono)</span><input type="range" id="vol" min="0" max="100" value="${p.vol}"></label>
+      <label class="campo"><span>Volume delle basi dell'app</span><input type="range" id="vol" min="0" max="100" value="${p.vol}"></label>
       <div class="btns"><button class="btn linea" data-az="brano">${p.nome ? "Cambia il tuo brano" : "Usa un tuo file audio"}</button>${p.nome ? `<button class="btn linea" data-az="togli">Togli il tuo brano</button>` : ""}</div>
       <input type="file" id="audio" accept="audio/*,.mp3,.m4a,.ogg,.wav" hidden>`;
   }
@@ -330,7 +346,7 @@
       nav.innerHTML = [["home", "#home", "Allenati", "M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"], ["progressi", "#progressi", "Progressi", "M3 19l6-7 4 4 8-10"], ["guida", "#guida", "Guida", "M4 5h6a2 2 0 012 2v13a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v13a2 2 0 012-2h6z"], ["musica", "#musica", "Musica", "M9 18V6l11-2v12M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z"], ["dati", "#dati", "Dati", "M12 3v12M7 10l5 5 5-5M4 20h16"]]
         .map(([k, l, n, d]) => `<a href="${l}" ${k === tab ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${n}</a>`).join("");
     }
-    avviaFigura();
+    avviaFigura(); caricaListe();
     if (sali) { scrollTo(0, 0); app.focus({ preventScroll: true }); }
   }
   addEventListener("hashchange", () => rotta());
@@ -348,22 +364,25 @@
     if (ev.target.id === "sel") { scelto = ev.target.value; $("#graf").innerHTML = grafico(scelto); }
     if (ev.target.id === "file") leggi(ev.target);
     if (ev.target.id === "sp-pausa") Spotify.imposta({ pausa: ev.target.checked });
+    if (ev.target.id === "sp-caso") Spotify.imposta({ caso: ev.target.checked });
     if (ev.target.id === "sp-link") salvaLink(ev.target);
+    if (ev.target.id === "sp-lista" && ev.target.value) { Spotify.scegli(ev.target.value, ev.target.selectedOptions[0].textContent); suonaSpotify(); }
     if (ev.target.name === "musica") { Musica.ferma(); Musica.scegli(ev.target.value); }
     if (ev.target.id === "audio" && ev.target.files[0]) Musica.aggiungi(ev.target.files[0]).then(() => { rotta(false); toast("Brano aggiunto e selezionato"); }, x => toast(x.message === "spazio" ? "Il telefono non ha spazio per salvare il brano" : "Questo file audio non si può riprodurre"));
   });
 
   function salvaLink(c) {
-    const v = c.value.trim(), ok = !v || !!Spotify.leggiLink(v);
-    c.classList.toggle("errore", !ok);
-    if (!ok) toast("Link non valido: in Spotify usa Condividi, poi Copia link");
-    else Spotify.imposta({ link: v });
-    return ok;
+    const v = c.value.trim(); if (!v) return;
+    const l = Spotify.leggiLink(v); c.classList.toggle("errore", !l);
+    if (!l) return toast("Link non valido: in Spotify usa Condividi, poi Copia link");
+    Spotify.scegli(l.uri, "Link incollato"); c.value = ""; $("#sp-lista").innerHTML = opzioni(); suonaSpotify();
   }
+  function suonaSpotify() { if (!T) Musica.ferma(); Spotify.suona().catch(e => { if (e.codice !== "superato") toast(Spotify.messaggio(e)); }); }
   const azioni = {
     collega() { Spotify.accedi().catch(() => toast("Accesso a Spotify non riuscito")); },
-    provaspot() { if (salvaLink($("#sp-link"))) { fermaTimer(); Spotify.suona().then(() => toast("Spotify sta suonando"), e => toast(Spotify.messaggio(e))); } },
-    scollega() { chiedi("Scollegare Spotify?", "Potrai ricollegarlo quando vuoi.", "Scollega", () => { Musica.ferma(); Spotify.scollega(); if (Musica.pref.scelta === "spotify") Musica.scegli("giro"); rotta(false); }); },
+    suona() { if (Spotify.suonando) Spotify.pausa(); else suonaSpotify(); },
+    avanti() { Spotify.avanti(); }, dietro() { Spotify.dietro(); },
+    scollega() { chiedi("Scollegare Spotify?", "Potrai ricollegarlo quando vuoi.", "Scollega", () => { Musica.ferma(); Spotify.scollega(); liste = null; if (Musica.pref.scelta === "spotify") Musica.scegli("giro"); rotta(false); }); },
     spunta(b) {
       const e = ESERCIZI[qui.id], i = +b.dataset.i, r = serieDaScrivere(qui.w, qui.id)[i];
       if (r.ok) { r.ok = false; salva(); return ridisegna(); }

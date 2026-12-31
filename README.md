@@ -6,7 +6,7 @@ I dati inseriti restano nel browser del dispositivo e non vengono inviati a ness
 
 ## Musica del recupero
 
-Dalla schermata Musica si collega Spotify (serve Premium): l'app fa partire e mette in pausa la musica nell'app Spotify del telefono. Il codice pubblico (Client ID) dell'app Spotify è in `spotify.js`; se cambia l'indirizzo del sito va aggiornato anche il Redirect URI su developer.spotify.com/dashboard.
+Dalla schermata Musica si collega Spotify (serve Premium): la musica si ascolta dentro l'app con il lettore ufficiale di Spotify (Web Playback SDK). Il codice pubblico (Client ID) dell'app Spotify è in `spotify.js`; se cambia l'indirizzo del sito va aggiornato anche il Redirect URI su developer.spotify.com/dashboard.
 
 Le tre basi in `musica/` (Fuoco, Vermiglio, Nero) sono composte apposta per questa app con uno script, senza campioni o brani di terzi. Dalla schermata Musica si può usare anche un brano proprio, che resta sul telefono.
 
