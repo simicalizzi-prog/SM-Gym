@@ -88,7 +88,7 @@ select { width: 100%; height: 54px; background: var(--carbone); border: 2px soli
 
 /* Barre in basso */
 .nav, .piede { position: fixed; left: 0; right: 0; bottom: 0; background: var(--nero); border-top: 2px solid var(--fuoco); padding-bottom: var(--sb); display: flex; z-index: 5; }
-.nav a { flex: 1; height: var(--barra); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; font-weight: 600; text-decoration: none; }
+.nav a { flex: 1 1 auto; padding: 0 2px; height: var(--barra); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; letter-spacing: -.1px; font-weight: 600; text-decoration: none; }
 .nav a[aria-current=page] { background: var(--fuoco); }
 .piede a { flex: 1; min-height: var(--barra); display: flex; align-items: center; justify-content: center; font-weight: 700; text-decoration: none; padding: 6px 12px; text-align: center; line-height: 1.2; }
 .piede a.avanti { background: var(--fuoco); flex: 1.7; }
@@ -128,3 +128,19 @@ dialog { background: var(--nero); color: #fff; border: 3px solid var(--fuoco); b
 .brano-ora { min-height: 48px; overflow-wrap: anywhere; } .brano-ora strong { display: block; font-size: 19px; line-height: 1.25; }
 .comandi { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 10px; margin-top: 12px; } .comandi button { min-height: 54px; border: 2px solid var(--vermiglio); border-radius: 10px; font-weight: 700; } .comandi .pieno { background: var(--fuoco); border-color: var(--fuoco); }
 fieldset { margin-top: 34px; } legend { margin-top: 0; }
+[hidden] { display: none !important; }
+h3 { font-size: 18px; font-weight: 700; margin: 22px 0 4px; }
+button.riga { border-left: 0; border-right: 0; border-top: 0; } .riga small { display: block; font-size: 14px; } .vai { width: 24px; height: 24px; flex: none; fill: none; stroke: var(--vermiglio); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.scheda { border-bottom: 1px solid var(--linea); padding: 14px 0; } .scheda > strong { font-size: 19px; overflow-wrap: anywhere; }
+.testuale { min-height: 46px; text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; }
+.giorno { border-top: 3px solid var(--fuoco); margin-top: 30px; } .giorno h2 { margin-top: 18px; }
+details { margin-top: 16px; } summary { min-height: 44px; display: flex; align-items: center; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mese { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 8px; font-size: 20px; } .mese strong::first-letter { text-transform: uppercase; } .mese button { width: 52px; height: 48px; display: grid; place-items: center; border: 2px solid var(--vermiglio); border-radius: 10px; } .mese svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .mese .dx svg { transform: scaleX(-1); }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } .cal i { font-style: normal; font-size: 14px; text-align: center; padding: 4px 0; }
+.cal button { height: 54px; border-radius: 10px; background: var(--carbone); border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; padding: 0; font-size: 16px; } .cal b { font-size: 17px; font-weight: 900; } .cal .fatto { background: var(--fuoco); } .cal .odierno { border-color: var(--vermiglio); } .cal .odierno span { text-decoration: underline; text-underline-offset: 3px; } .cal .scelto { border-color: #fff; }
+.lettere { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; } .lettere button { width: 58px; height: 54px; border: 2px solid var(--vermiglio); border-radius: 10px; font-size: 24px; font-weight: 900; }
+h2::first-letter { text-transform: uppercase; }
+.griglia { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: end; } .griglia .campo span { font-size: 15px; line-height: 1.25; }
+input[type=date].testo { appearance: none; -webkit-appearance: none; min-width: 0; }
+.misura { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--linea); } .misura button:first-child { flex: 1; text-align: left; padding: 12px 0; min-width: 0; } .misura strong { display: block; }
+dialog { max-height: 92dvh; overflow-y: auto; } #v-err { font-weight: 700; margin-top: 10px; } #v-err:not(:empty) { background: var(--fuoco); padding: 10px 12px; border-radius: 10px; } button:disabled { opacity: .4; }

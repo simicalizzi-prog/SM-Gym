@@ -26,7 +26,7 @@ const Figura = (() => {
     const p = fig.a.map((v, i) => mix(v, fig.b[i], t));
     const [to, ua, fa, th, sh] = p;
     const ft = p[5] === undefined ? 0 : p[5];
-    let hip = fig.at;
+    let hip = fig.at2 ? [mix(fig.at[0], fig.at2[0], t), mix(fig.at[1], fig.at2[1], t)] : fig.at;
     if (fig.anchor === "foot") hip = go(go(fig.at, L.sh, sh + 180), L.th, th + 180);
     if (fig.anchor === "hand") hip = go(go(go(fig.at, L.fa, fa + 180), L.ua, ua + 180), L.torso, to + 180);
     const s = go(hip, L.torso, to), e = go(s, L.ua, ua), h = go(e, L.fa, fa);
@@ -86,7 +86,7 @@ const Figura = (() => {
     if (!ghost) o += seg(j.s, j.e, "edge") + seg(j.e, j.h, "edge");
     o += seg(j.s, j.e, hl("ua")) + seg(j.e, j.h, "limb");
     if (!ghost && fig.item && fig.on !== "sh") {
-      const at = fig.on === "foot" ? (fig.item === "plate" ? [Math.max(j.o[0], j.toe[0]), j.o[1]] : j.o) : fig.on === "toe" ? j.toe : j.h;
+      const at = fig.on === "foot" ? (fig.item === "plate" ? [Math.max(j.o[0], j.toe[0]), j.o[1]] : j.o) : fig.on === "toe" ? j.toe : fig.on === "hip" ? j.hip : j.h;
       o += item(fig.item, at, j.fa);
     }
     return o;
@@ -101,12 +101,14 @@ const Figura = (() => {
 
   const wrap = (inner, cls) => `<svg viewBox="8 -14 184 156" class="fig ${cls || ""}" aria-hidden="true">${inner}</svg>`;
   /* immagine ferma: partenza in trasparenza, arrivo pieno */
-  const ferma = fig => wrap(still(fig) + `<g class="ghost">${body(fig, 0, true)}</g>` + body(fig, 1));
+  const VUOTA = `<g class="gear" fill="none" stroke-width="9"><path d="M62 64h76M56 40v48M144 40v48M42 50v28M158 50v28"/></g>`;
+  const ferma = fig => !fig ? wrap(VUOTA) : wrap(still(fig) + `<g class="ghost">${body(fig, 0, true)}</g>` + body(fig, 1));
 
   let raf = 0;
   function stop() { cancelAnimationFrame(raf); raf = 0; }
   function anima(host, es, onFase) {
     stop();
+    if (!es.fig) { host.innerHTML = wrap(VUOTA); return; }
     const fig = es.fig, d = es.dur || [1.5, 1.9], h = es.hold || 0.45, h0 = es.hold === 0.02 ? 0.02 : 0.45;
     host.innerHTML = wrap(still(fig) + `<g class="mv"></g>`);
     const mv = host.querySelector(".mv");

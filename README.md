@@ -14,12 +14,14 @@ Le tre basi in `musica/` (Fuoco, Vermiglio, Nero) sono composte apposta per ques
 
 In GitHub: **Settings**, **Pages**, **Deploy from a branch**, ramo `main`, cartella `/ (root)`, **Save**. Dopo un paio di minuti il sito è all'indirizzo indicato nella stessa pagina.
 
-## Modificare la scheda
+## Schede
 
-Tutto è in `data.js`:
+Da Impostazioni, Le mie schede si carica una scheda in PDF, letta sul dispositivo con pdf.js (`vendor/pdfjs`, licenza Apache 2.0), oppure se ne crea una a mano. Ogni scheda si può modificare e quella in uso guida gli allenamenti.
 
-- `SCHEDE`: ordine degli esercizi in ogni allenamento
-- `ESERCIZI`: serie (`s`), ripetizioni (`r`), recupero in secondi (`rec`), spiegazioni
-- `GLOSSARIO`: i termini della guida
+- `data.js`: esercizi della prima scheda (`LIBRERIA`), ordine iniziale (`SCHEDA_BASE`) e termini della guida
+- `esercizi.js`: altri esercizi comuni
+- `programma.js`: lettura del PDF e nomi con cui riconoscere gli esercizi (`ALIAS`)
+
+Dopo il primo avvio la scheda sta nei dati dell'app: per cambiarla si usa l'app, non `data.js`.
 
 Non serve compilare nulla. Carattere: Rubik, licenza in `fonts/LICENSE-Rubik.txt`.

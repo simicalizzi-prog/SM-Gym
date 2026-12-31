@@ -16,7 +16,7 @@ const TAPIS_PASSI = [
 ];
 const TAPIS_ERR = ["Aggrapparsi ai corrimano: toglie gran parte del lavoro", "Piegarsi in avanti dalla schiena", "Scendere con il tappeto in movimento"];
 
-const ESERCIZI = {
+const LIBRERIA = {
   tapis1: {
     n: "Tapis roulant, riscaldamento", tipo: "Cardio", m: "Gambe, cuore e fiato", cardio: [15, 20], inc: 10, vel: 5,
     s: 1, r: 15, rec: 0, passi: TAPIS_PASSI, err: TAPIS_ERR,
@@ -471,7 +471,7 @@ const STRETCH = {
   ]
 };
 
-const SCHEDE = {
+const SCHEDA_BASE = {
   A: { titolo: "Petto e braccia", es: ["tapis1", "chest", "croci", "pectoral", "panca", "stretta", "pushdown", "curl", "martello", "concentrato", "plank", "stretching", "tapis2"] },
   B: { titolo: "Gambe e addome", es: ["tapis1", "hyper", "crunch", "legext", "squat", "affondi", "pressa", "legprono", "legseduto", "polpacci", "stretching", "tapis2"] },
   C: { titolo: "Schiena e spalle", es: ["tapis1", "lat", "pulley", "rematore", "trazioni", "shoulder", "laterali", "arnold", "deltpost", "frontali", "abdominal", "stretching", "tapis2"] }
