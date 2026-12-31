@@ -11,7 +11,7 @@ const Musica = (() => {
   try {
     const p = JSON.parse(localStorage.getItem(K));
     if (p) {
-      if (["giro", "no", "mio", ...Object.keys(BASI)].includes(p.scelta)) pref.scelta = p.scelta;
+      if (["spotify", "giro", "no", "mio", ...Object.keys(BASI)].includes(p.scelta)) pref.scelta = p.scelta;
       if (p.vol >= 0 && p.vol <= 100) pref.vol = p.vol;
       if (typeof p.nome === "string") pref.nome = p.nome.slice(0, 80);
     }
@@ -23,7 +23,7 @@ const Musica = (() => {
   function contesto() {
     try {
       /* con musica si sente anche in modalità silenziosa; senza, non interrompe la musica di altre app */
-      if (navigator.audioSession) navigator.audioSession.type = pref.scelta === "no" ? "ambient" : "playback";
+      if (navigator.audioSession) navigator.audioSession.type = ["no", "spotify"].includes(pref.scelta) ? "ambient" : "playback";
       if (!ctx) {
         ctx = new (window.AudioContext || window.webkitAudioContext)();
         master = ctx.createGain(); master.connect(ctx.destination);
@@ -63,6 +63,7 @@ const Musica = (() => {
   }
 
   function ferma(sfuma) {
+    if (attuale === "spotify" && Spotify.conPausa) Spotify.pausa().catch(() => {});
     chiesta++; attuale = null; clearTimeout(prova); el.pause();
     if (src && ctx) {
       const { n, g } = src, t = ctx.currentTime, d = sfuma ? .5 : .05; src = null;
@@ -75,6 +76,7 @@ const Musica = (() => {
     if (k === "no") { contesto(); return; }
     contesto(); const mia = chiesta;
     attuale = k;
+    if (k === "spotify") { try { await Spotify.suona(); } catch (e) { if (mia === chiesta) attuale = null; throw e; } return; }
     if (k === "mio") { el.volume = livello(); el.currentTime = 0; try { await el.play(); } catch (e) { if (mia === chiesta) attuale = null; throw e; } return; }
     if (!ctx) { attuale = null; return; }
     let b; try { b = await carica(k); } catch (e) { if (mia === chiesta) attuale = null; throw e; }
@@ -100,6 +102,6 @@ const Musica = (() => {
     scegli(k) { pref.scelta = k; salva(); },
     volume(v) { pref.vol = v; salva(); if (master) master.gain.value = livello(); el.volume = livello(); },
     async togliMio() { ferma(); try { (await archivio("readwrite")).delete("mio"); } catch (e) { /* niente da togliere */ } pref.nome = null; if (pref.scelta === "mio") pref.scelta = "giro"; salva(); },
-    titolo: () => !attuale ? null : attuale === "mio" ? pref.nome : BASI[attuale].n
+    titolo: () => !attuale ? null : attuale === "spotify" ? "Spotify" : attuale === "mio" ? pref.nome : BASI[attuale].n
   };
 })();
