@@ -1,6 +1,6 @@
 /* Prima la rete, così gli aggiornamenti arrivano subito; senza rete usa la copia salvata. */
-const CACHE = "sm-gym-1";
-const FILE = ["./", "index.html", "style.css", "data.js", "figure.js", "app.js", "manifest.webmanifest", "fonts/saira.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "sm-gym-2";
+const FILE = ["./", "index.html", "style.css", "data.js", "figure.js", "musica.js", "app.js", "musica/fuoco.mp3", "musica/vermiglio.mp3", "musica/nero.mp3", "manifest.webmanifest", "fonts/saira.woff2", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith("sm-gym-") && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

@@ -72,40 +72,57 @@
   }
 
   /* ---------- timer ---------- */
-  let T = null, audio = null, tick = 0, blocco = null;
-  function preparaAudio() {
-    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; }
-  }
+  let T = null, tick = 0, blocco = null, ultimoSec = 0;
+  const el = $("#timer");
   function suona() {
     if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
-    if (!audio) return;
-    [0, .22, .44].forEach(d => {
-      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + d;
-      o.frequency.value = 880; g.gain.setValueAtTime(.3, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .2);
-    });
+    [0, .2, .4].forEach(d => Musica.bip(1175, d));
   }
   async function schermoAcceso() { try { if (!blocco) { blocco = await navigator.wakeLock.request("screen"); blocco.onrelease = () => { blocco = null; }; } } catch (e) { blocco = null; } }
-  function avviaTimer(sec, nome, fine) {
-    preparaAudio(); schermoAcceso();
-    T = { fine: Date.now() + sec * 1000, tot: sec, nome, msg: fine };
+  /* o: { nome, fine, poi, musica } */
+  function avviaTimer(sec, o) {
+    $("#toast").textContent = ""; Musica.contesto(); schermoAcceso();
+    T = { ...o, fine: Date.now() + sec * 1000, tot: sec, msg: o.fine }; ultimoSec = 0;
+    el.classList.toggle("grande", !!o.musica);
+    if (o.musica) Musica.avvia().then(disegnaTimer, () => { toast("Musica non disponibile, il timer continua"); disegnaTimer(); }); else Musica.ferma();
     clearInterval(tick); tick = setInterval(disegnaTimer, 250); disegnaTimer();
+    if (o.musica) $("[data-stop]", el).focus({ preventScroll: true });
   }
-  function fermaTimer() { T = null; clearInterval(tick); $("#timer").hidden = true; if (blocco) blocco.release().catch(() => {}); }
+  function fermaTimer() { T = null; clearInterval(tick); el.hidden = true; Musica.ferma(true); if (blocco) blocco.release().catch(() => {}); }
   function disegnaTimer() {
     if (!T) return;
-    const ms = T.fine - Date.now(), el = $("#timer");
-    if (ms <= 0) { const m = T.msg; if (ms > -3000) suona(); fermaTimer(); toast(m); return; }
+    const ms = T.fine - Date.now(), sec = Math.ceil(ms / 1000);
+    if (ms <= 0) { const m = T.msg; fermaTimer(); if (ms > -3000) suona(); toast(m); return; }
+    if (sec <= 3 && sec !== ultimoSec) Musica.bip(780);
+    ultimoSec = sec;
     el.hidden = false;
     $(".n", el).textContent = T.nome;
-    $(".v", el).textContent = orologio(Math.ceil(ms / 1000));
-    $(".fondo", el).style.transform = `scaleX(${Math.min(1, ms / 1000 / T.tot)})`;
+    $(".v", el).textContent = orologio(sec);
+    $(".poi", el).textContent = T.poi || "";
+    $(".brano", el).textContent = Musica.titolo() ? `Musica: ${Musica.titolo()}` : "Musica spenta";
+    $("[data-musica]", el).textContent = Musica.titolo() ? "Spegni musica" : "Accendi musica";
+    $("[data-riduci]", el).textContent = el.classList.contains("grande") ? "Riduci" : "Apri";
+    el.classList.toggle("senza", !T.musica);
+    $(".fondo", el).style.setProperty("--q", Math.min(1, ms / 1000 / T.tot));
   }
-  $("#timer").addEventListener("click", e => {
-    if (e.target.closest("[data-piu]") && T) { T.fine += 15000; T.tot += 15; disegnaTimer(); }
-    if (e.target.closest("[data-stop]")) fermaTimer();
+  const allunga = s => { if (T) { T.fine += s * 1000; T.tot = Math.max(T.tot + s, 1); disegnaTimer(); } };
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b || !T) return;
+    if (b.dataset.piu) allunga(+b.dataset.piu);
+    else if ("stop" in b.dataset) fermaTimer();
+    else if ("riduci" in b.dataset) { el.classList.toggle("grande"); disegnaTimer(); }
+    else if ("musica" in b.dataset) {
+      if (Musica.titolo()) { Musica.ferma(true); disegnaTimer(); }
+      else { if (Musica.pref.scelta === "no") Musica.scegli("giro"); Musica.avvia().then(disegnaTimer, () => toast("Musica non disponibile")); disegnaTimer(); }
+    }
   });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && T) { disegnaTimer(); if (T) schermoAcceso(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && T) { Musica.contesto(); disegnaTimer(); if (T) schermoAcceso(); } });
+  function recupero() {
+    const { w, i, id } = qui, e = ESERCIZI[id], righe = serie(w, id), k = righe.findIndex(r => !r.ok), dopo = ESERCIZI[SCHEDE[w].es[i + 1]];
+    avviaTimer(e.rec, k < 0
+      ? { nome: "Esercizio finito, recupera", fine: "Passa al prossimo esercizio", poi: dopo ? `Poi: ${dopo.n}` : "", musica: true }
+      : { nome: "Recupero", fine: "Vai con la prossima serie", poi: `Poi: serie ${k + 1} di ${righe.length}`, musica: true });
+  }
 
   /* ---------- schermate ---------- */
   const ORDINE = ["A", "B", "C"];
@@ -127,7 +144,7 @@
       <h2>Gli altri allenamenti</h2>
       ${ORDINE.filter(x => x !== w).map(x => `<a class="riga" href="#a-${x}"><span class="grande">${x}</span><span class="corpo"><strong>${SCHEDE[x].titolo}</strong>${ultima(x)}</span></a>`).join("")}
       <h2>Come funziona</h2>
-      <p>Apri un esercizio, guarda il movimento e scrivi carico e ripetizioni di ogni serie. Quando premi la spunta parte da solo il tempo di recupero.</p>
+      <p>Apri un esercizio, guarda il movimento e scrivi carico e ripetizioni di ogni serie. Quando premi la spunta parte da solo il timer di recupero, con la musica.</p>
       <div class="btns"><a class="btn linea" href="#guida">Cosa vuol dire 3x10?</a></div>`;
   }
 
@@ -175,7 +192,8 @@
     let sotto = "";
     if (e.cardio) sotto = `<div class="due">${e.cardio.map(m => `<button class="btn linea" data-az="durata" data-s="${m * 60}">Avvia ${m} minuti</button>`).join("")}</div>`;
     else sotto = (e.tempo ? `<div class="btns"><button class="btn" data-az="durata" data-s="${e.r}">Avvia ${minuti(e.r)} di plank</button></div>` : "")
-      + `<div class="due"><button class="btn linea" data-az="piu">Aggiungi serie</button><button class="btn linea" data-az="meno">Togli serie</button></div>`;
+      + `<div class="due"><button class="btn linea" data-az="piu">Aggiungi serie</button><button class="btn linea" data-az="meno">Togli serie</button></div>
+      <div class="btns"><button class="btn" data-az="recupera">Avvia recupero di ${minuti(e.rec)}</button></div>`;
     const prima = p ? `<p class="prec"><strong>La volta scorsa</strong> (${giorno(p.t, { day: "numeric", month: "long" })}): ${p.r.map(r => testoSerie(e, r)).join("; ")}.</p>` : "";
     return `<table class="reg"><thead><tr>${testa}</tr></thead><tbody>${corpo}</tbody></table>${sotto}${prima}`;
   }
@@ -248,6 +266,21 @@
       <p style="margin-top:10px">Fallo prima di registrare i primi carichi: su iPhone l'app sulla Home ha un archivio separato da Safari. Dopo la prima apertura funziona anche senza connessione.</p>`;
   }
 
+  function musica() {
+    const p = Musica.pref, voce = (k, n, d, ascolta) => `<div class="voce"><label><input type="radio" name="musica" value="${k}" ${p.scelta === k ? "checked" : ""}><span><strong>${esc(n)}</strong>${d}</span></label>${ascolta ? `<button data-az="assaggio" data-k="${k}" aria-label="Ascolta ${esc(n)}">Ascolta</button>` : ""}</div>`;
+    return `<h1 style="margin-top:10px">Musica del recupero</h1>
+      <p style="margin-top:12px">Parte con il timer dopo ogni serie. Negli ultimi 3 secondi senti tre segnali, poi si ferma: è ora di ripartire.</p>
+      <fieldset><legend>Cosa vuoi sentire</legend>
+      ${voce("giro", "Tutte a rotazione", "Una base diversa a ogni recupero")}
+      ${Object.entries(Musica.BASI).map(([k, b]) => voce(k, b.n, b.d, true)).join("")}
+      ${p.nome ? voce("mio", p.nome, "Il tuo brano", true) : ""}
+      ${voce("no", "Nessuna musica", "Solo i segnali finali. Sceglila se ascolti già la tua musica da un'altra app")}</fieldset>
+      <label class="campo"><span>Volume della musica</span><input type="range" id="vol" min="0" max="100" value="${p.vol}"></label>
+      <div class="btns"><button class="btn" data-az="brano">${p.nome ? "Cambia il tuo brano" : "Usa un tuo brano"}</button>${p.nome ? `<button class="btn linea" data-az="togli">Togli il tuo brano</button>` : ""}</div>
+      <input type="file" id="audio" accept="audio/*,.mp3,.m4a,.ogg,.wav" hidden>
+      <p style="margin-top:12px">Il tuo brano resta solo su questo telefono. Non rientra nella copia di sicurezza.</p>`;
+  }
+
   /* ---------- navigazione ---------- */
   let qui = {}, fermo = false;
   function avviaFigura() {
@@ -263,6 +296,7 @@
     else Figura.anima(host, e, p => { f.textContent = e.fasi[p]; });
   }
   function rotta(sali = true) {
+    if (!T) Musica.ferma();
     const h = location.hash.slice(1).split("-"), [a, b, c] = h;
     let html, tab = "home"; qui = {};
     if (a === "a" && Object.hasOwn(SCHEDE, b)) html = allenamento(b);
@@ -271,16 +305,18 @@
     else if (a === "g" && Object.hasOwn(ESERCIZI, b)) { tab = "guida"; qui = { id: b }; html = schedaGuida(b); }
     else if (a === "progressi") { tab = "progressi"; html = progressi(); }
     else if (a === "s") { tab = "progressi"; html = sessione(+b); }
+    else if (a === "musica") { tab = "musica"; html = musica(); }
     else if (a === "dati") { tab = "dati"; html = dati(); }
     else html = home();
     app.innerHTML = html;
+    if (sali && el.classList.contains("grande")) { el.classList.remove("grande"); disegnaTimer(); }
     if (qui.w) {
       const n = SCHEDE[qui.w].es.length, fine = qui.i === n - 1;
       nav.className = "piede"; nav.setAttribute("aria-label", "Esercizi");
       nav.innerHTML = `<a href="${qui.i ? `#e-${qui.w}-${qui.i - 1}` : `#a-${qui.w}`}">${qui.i ? "Precedente" : "Elenco"}</a><a class="avanti" href="${fine ? `#a-${qui.w}` : `#e-${qui.w}-${qui.i + 1}`}">${fine ? "Torna all'elenco" : `Poi: ${ESERCIZI[SCHEDE[qui.w].es[qui.i + 1]].n}`}</a>`;
     } else {
       nav.className = "nav"; nav.setAttribute("aria-label", "Menu");
-      nav.innerHTML = [["home", "#home", "Allenati", "M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"], ["progressi", "#progressi", "Progressi", "M3 19l6-7 4 4 8-10"], ["guida", "#guida", "Guida", "M4 5h6a2 2 0 012 2v13a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v13a2 2 0 012-2h6z"], ["dati", "#dati", "Dati", "M12 3v12M7 10l5 5 5-5M4 20h16"]]
+      nav.innerHTML = [["home", "#home", "Allenati", "M3 9v6M6 6v12M18 6v12M21 9v6M6 12h12"], ["progressi", "#progressi", "Progressi", "M3 19l6-7 4 4 8-10"], ["guida", "#guida", "Guida", "M4 5h6a2 2 0 012 2v13a2 2 0 00-2-2H4zM20 5h-6a2 2 0 00-2 2v13a2 2 0 012-2h6z"], ["musica", "#musica", "Musica", "M9 18V6l11-2v12M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z"], ["dati", "#dati", "Dati", "M12 3v12M7 10l5 5 5-5M4 20h16"]]
         .map(([k, l, n, d]) => `<a href="${l}" ${k === tab ? 'aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>${n}</a>`).join("");
     }
     avviaFigura();
@@ -291,7 +327,7 @@
 
   /* ---------- azioni ---------- */
   app.addEventListener("input", ev => {
-    const el = ev.target; if (!el.dataset.k) return;
+    const el = ev.target; if (el.id === "vol") return Musica.volume(+el.value); if (!el.dataset.k) return;
     const v = num(el.value);
     el.classList.toggle("errore", el.value.trim() !== "" && v === null);
     serieDaScrivere(qui.w, qui.id)[+el.dataset.i][el.dataset.k] = v; salva();
@@ -300,6 +336,8 @@
   app.addEventListener("change", ev => {
     if (ev.target.id === "sel") { scelto = ev.target.value; $("#graf").innerHTML = grafico(scelto); }
     if (ev.target.id === "file") leggi(ev.target);
+    if (ev.target.name === "musica") { Musica.ferma(); Musica.scegli(ev.target.value); }
+    if (ev.target.id === "audio" && ev.target.files[0]) Musica.aggiungi(ev.target.files[0]).then(() => { rotta(false); toast("Brano aggiunto e selezionato"); }, x => toast(x.message === "spazio" ? "Il telefono non ha spazio per salvare il brano" : "Questo file audio non si può riprodurre"));
   });
 
   const azioni = {
@@ -320,8 +358,7 @@
         if (e.cardio && r.inc === null) r.inc = e.inc;
       }
       r.ok = true; salva(); ridisegna();
-      const tutte = completo(qui.w, qui.id);
-      if (e.rec) avviaTimer(e.rec, tutte ? "Riposa, poi cambi esercizio" : "Recupero", tutte ? "Passa al prossimo esercizio" : "Vai con la prossima serie");
+      if (e.rec) recupero();
       else if (T) fermaTimer();
     },
     piu() { const s = serieDaScrivere(qui.w, qui.id); if (s.length < 30) s.push(vuota(ESERCIZI[qui.id])); salva(); ridisegna(); },
@@ -331,7 +368,11 @@
       const u = s[s.length - 1], via = () => { s.pop(); salva(); ridisegna(); };
       u.ok || u.kg !== null || u.r !== null ? chiedi("Togliere l'ultima serie?", "Contiene dati già scritti.", "Togli serie", via) : via();
     },
-    durata(b) { const e = ESERCIZI[qui.id]; avviaTimer(+b.dataset.s, e.cardio ? "Tapis roulant" : "Tieni la posizione", e.cardio ? "Tempo finito: segna i minuti e premi la spunta" : "Tempo finito: premi la spunta"); },
+    durata(b) { const e = ESERCIZI[qui.id]; avviaTimer(+b.dataset.s, { nome: e.cardio ? "Tapis roulant" : "Tieni la posizione", fine: e.cardio ? "Tempo finito: segna i minuti e premi la spunta" : "Tempo finito: premi la spunta" }); },
+    recupera() { recupero(); },
+    assaggio(b) { fermaTimer(); Musica.assaggio(b.dataset.k).catch(() => toast("Brano non disponibile")); },
+    brano() { $("#audio").click(); },
+    async togli() { await Musica.togliMio(); rotta(false); },
     pausa() { fermo = !fermo; muovi($(".qui"), ESERCIZI[qui.id]); },
     concludi(b) {
       const w = b.dataset.w, z = db.bozze[w], n = z ? Object.values(z.es).flat().filter(r => r.ok).length : 0;

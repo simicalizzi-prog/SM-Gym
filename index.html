@@ -17,11 +17,16 @@
 <body>
 <main id="app" tabindex="-1"></main>
 <div id="toast" role="status"></div>
-<div id="timer" hidden><div class="fondo"></div><div class="t"><small class="n"></small><span class="v"></span></div><button data-piu>+15 s</button><button data-stop>Salta</button></div>
+<section id="timer" aria-label="Timer" hidden>
+  <div class="fondo"></div>
+  <div class="t"><span class="n"></span><span class="v" role="timer"></span><span class="poi"></span><span class="brano"></span></div>
+  <div class="tasti"><button data-piu="-15">-15 s</button><button data-piu="15">+15 s</button><button data-musica>Spegni musica</button><button data-riduci>Riduci</button><button data-stop>Salta</button></div>
+</section>
 <nav id="nav" class="nav"></nav>
 <dialog id="dlg"></dialog>
 <script src="data.js"></script>
 <script src="figure.js"></script>
+<script src="musica.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
