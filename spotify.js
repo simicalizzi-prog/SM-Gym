@@ -3,16 +3,17 @@
 "use strict";
 const Spotify = (() => {
   const K = "sm-gym-spotify", API = "https://api.spotify.com/v1/me/player", CONTI = "https://accounts.spotify.com";
+  /* Client ID pubblico dell'app "SM-Gym" su developer.spotify.com: non è un segreto */
+  const ID = "a0719126264e46b7b1069ddccb427f8b";
   const RITORNO = location.origin + location.pathname.replace(/index\.html$/, "");
   const AMBITI = "user-modify-playback-state user-read-playback-state";
   /* in un'anteprima dentro un'altra pagina Spotify non può rimandare qui */
   const possibile = window.top === window && (location.protocol === "https:" || location.hostname === "127.0.0.1");
-  let d = { id: "", link: "", pausa: true, tok: null, attesa: null };
+  let d = { link: "", pausa: true, tok: null, attesa: null };
   try {
     const x = JSON.parse(localStorage.getItem(K));
-    if (x && typeof x === "object") d = { ...d, id: idOk(x.id) ? x.id : "", link: leggiLink(x.link) ? x.link : "", pausa: x.pausa !== false, tok: x.tok || null, attesa: x.attesa || null };
+    if (x && typeof x === "object") d = { ...d, link: leggiLink(x.link) ? x.link : "", pausa: x.pausa !== false, tok: x.tok || null, attesa: x.attesa || null };
   } catch (e) { /* non collegato */ }
-  function idOk(v) { return typeof v === "string" && /^[0-9a-f]{32}$/i.test(v.trim()); }
   function leggiLink(v) {
     const m = /(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(playlist|album|artist|track)[/:]([A-Za-z0-9]{22})/.exec(String(v || ""));
     return m && { tipo: m[1], uri: `spotify:${m[1]}:${m[2]}`, url: `https://open.spotify.com/${m[1]}/${m[2]}` };
@@ -26,10 +27,10 @@ const Spotify = (() => {
     const verifica = caso(48), stato = caso(16);
     const sfida = b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifica)));
     d.attesa = { verifica, stato }; salva();
-    location.assign(`${CONTI}/authorize?` + new URLSearchParams({ client_id: d.id, response_type: "code", redirect_uri: RITORNO, scope: AMBITI, state: stato, code_challenge_method: "S256", code_challenge: sfida }));
+    location.assign(`${CONTI}/authorize?` + new URLSearchParams({ client_id: ID, response_type: "code", redirect_uri: RITORNO, scope: AMBITI, state: stato, code_challenge_method: "S256", code_challenge: sfida }));
   }
   async function gettone(corpo) {
-    let r; try { r = await fetch(`${CONTI}/api/token`, { method: "POST", body: new URLSearchParams({ client_id: d.id, ...corpo }) }); } catch (e) { throw err("rete"); }
+    let r; try { r = await fetch(`${CONTI}/api/token`, { method: "POST", body: new URLSearchParams({ client_id: ID, ...corpo }) }); } catch (e) { throw err("rete"); }
     if (!r.ok) { if (r.status === 400 || r.status === 401) { d.tok = null; salva(); throw err("accesso"); } throw err("rete"); }
     const t = await r.json();
     d.tok = { a: t.access_token, r: t.refresh_token || d.tok?.r, fine: Date.now() + (t.expires_in - 60) * 1000 }; salva();
@@ -91,9 +92,9 @@ const Spotify = (() => {
     permesso: "Spotify non permette questo comando al tuo account", troppe: "Troppe richieste a Spotify: riprova tra poco", rete: "Spotify non risponde: controlla la connessione"
   };
   return {
-    possibile, RITORNO, idOk, leggiLink, accedi, rientro, suona, pausa,
+    possibile, leggiLink, accedi, rientro, suona, pausa,
     messaggio: e => MSG[e?.codice] || "Spotify non disponibile",
-    get collegato() { return !!d.tok; }, get id() { return d.id; }, get link() { return d.link; }, get conPausa() { return d.pausa; },
+    get collegato() { return !!d.tok; }, get link() { return d.link; }, get conPausa() { return d.pausa; },
     imposta(x) { Object.assign(d, x); salva(); },
     scollega() { turno++; avviato = false; d.tok = null; d.attesa = null; salva(); }
   };

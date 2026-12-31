@@ -270,12 +270,8 @@
   function musica() {
     const p = Musica.pref, voce = (k, n, d, ascolta) => `<div class="voce"><label><input type="radio" name="musica" value="${k}" ${p.scelta === k ? "checked" : ""}><span><strong>${esc(n)}</strong>${d}</span></label>${ascolta ? `<button data-az="assaggio" data-k="${k}" aria-label="Ascolta ${esc(n)}">Ascolta</button>` : ""}</div>`;
     const l = Spotify.leggiLink(Spotify.link);
-    const passi = `<ol class="passi">
-        <li>Apri <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, accedi con il tuo account Premium e premi «Create app».</li>
-        <li>Dai un nome, per esempio SM-Gym, e in «Redirect URIs» incolla questo indirizzo:<br><strong class="codice">${esc(Spotify.RITORNO)}</strong><button class="btn linea" data-az="copia">Copia indirizzo</button></li>
-        <li>Spunta «Web API», salva e copia il «Client ID».</li>
-        <li><label class="campo" style="margin:0"><span>Incolla qui il Client ID</span><input class="testo" id="sp-id" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(Spotify.id)}"></label><button class="btn" data-az="collega">Collega Spotify</button></li></ol>
-        <p>Si fa una volta sola. La password la scrivi solo sulla pagina di Spotify.</p>`;
+    const passi = `<p>Premi il pulsante, accedi a Spotify e dai il permesso. Serve Premium. La password la scrivi solo sulla pagina di Spotify.</p>
+        <div class="btns"><button class="btn" data-az="collega">Collega Spotify</button></div>`;
     const spot = !Spotify.possibile ? `<p class="nota">Questa è l'anteprima: il collegamento a Spotify si attiva dal sito definitivo su GitHub.</p>`
       : Spotify.collegato ? `<p><strong>Collegato.</strong> La musica esce dall'app Spotify del telefono: tienila aperta in sottofondo.</p>
         <label class="campo"><span>Playlist, album o brano (incolla il link di Spotify)</span><input class="testo" id="sp-link" inputmode="url" autocomplete="off" autocapitalize="none" value="${esc(Spotify.link)}" placeholder="https://open.spotify.com/playlist/..."></label>
@@ -365,12 +361,7 @@
     return ok;
   }
   const azioni = {
-    async copia() { try { await navigator.clipboard.writeText(Spotify.RITORNO); toast("Indirizzo copiato"); } catch (e) { toast("Tieni premuto sull'indirizzo per copiarlo"); } },
-    collega() {
-      const c = $("#sp-id"), v = c.value.trim();
-      if (!Spotify.idOk(v)) { c.classList.add("errore"); c.focus(); return toast("Il Client ID è di 32 caratteri, solo numeri e lettere da a a f"); }
-      Spotify.imposta({ id: v }); Spotify.accedi().catch(() => toast("Accesso a Spotify non riuscito"));
-    },
+    collega() { Spotify.accedi().catch(() => toast("Accesso a Spotify non riuscito")); },
     provaspot() { if (salvaLink($("#sp-link"))) { fermaTimer(); Spotify.suona().then(() => toast("Spotify sta suonando"), e => toast(Spotify.messaggio(e))); } },
     scollega() { chiedi("Scollegare Spotify?", "Potrai ricollegarlo quando vuoi.", "Scollega", () => { Musica.ferma(); Spotify.scollega(); if (Musica.pref.scelta === "spotify") Musica.scegli("giro"); rotta(false); }); },
     spunta(b) {
