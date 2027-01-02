@@ -44,7 +44,7 @@
       for (const k of Object.keys(s.es)) if (noto(k) && Array.isArray(s.es[k]))
         es[k] = s.es[k].slice(0, 30).map(r => ({ kg: n(r?.kg), r: n(r?.r), inc: n(r?.inc), ok: r?.ok === true }));
       const p = typeof s.p === "string" && /^[a-z0-9]{1,20}$/.test(s.p) ? s.p : "base";
-      return { w: s.w, t: s.t, p, ti: Programma.testo(s.ti, 50) || (p === "base" && SCHEDA_BASE[s.w]?.titolo) || "Allenamento", es };
+      return { w: s.w, t: s.t, p, ti: Programma.testo(s.ti, 50) || (p === "base" && SCHEDA_BASE[s.w]?.titolo) || "Allenamento", es, ...(n(s.mm) ? { mm: s.mm, min: n(s.min) || 0 } : {}) };
     };
     const bozze = {};
     for (const v of Object.values(d.bozze || {})) { const b = sess(v); if (b) bozze[`${b.p}.${b.w}`] = b; }
@@ -346,7 +346,8 @@ ${e.rec ? `<div class="btns"><button class="btn" data-az="recupera">Avvia recupe
       <div class="cal"><i>lun</i><i>mar</i><i>mer</i><i>gio</i><i>ven</i><i>sab</i><i>dom</i>${"<span></span>".repeat(vuoti)}${celle}</div>
       <p style="margin-top:12px">${nel === 0 ? "Nessun allenamento in questo mese." : nel === 1 ? "1 allenamento in questo mese." : `${nel} allenamenti in questo mese.`} In rosso i giorni in cui ti sei allenato.</p>
       <h2>${giorno(new Date(g + "T12:00"))}</h2>
-      ${f.map(s => { const c = Object.values(s.es).flat().filter(r => r.ok).length; return `<a class="riga" href="#s-${s.t}"><span class="grande">${s.w}</span><span class="corpo"><strong>${esc(s.ti)}</strong>${c ? (c === 1 ? "1 serie fatta" : `${c} serie fatte`) : "Segnato a mano"}</span></a>`; }).join("") || `<p>${futuro ? "Questo giorno deve ancora arrivare." : "Nessun allenamento registrato."}</p>`}
+      ${f.map(s => { const c = Object.values(s.es).flat().filter(r => r.ok).length; return `<a class="riga" href="#s-${s.t}"><span class="grande">${s.w}</span><span class="corpo"><strong>${esc(s.ti)}</strong>${c ? (c === 1 ? "1 serie fatta" : `${c} serie fatte`) : "Segnato a mano"}${kcalDi([s]) ? `, circa ${kcalDi([s])} kcal` : ""}</span></a>`; }).join("") || `<p>${futuro ? "Questo giorno deve ancora arrivare." : "Nessun allenamento registrato."}</p>`}
+      ${f.filter(calorie).length > 1 && kcalDi(f) ? `<p style="margin-top:10px"><strong>In tutta la giornata: circa ${kcalDi(f)} kcal</strong></p>` : ""}
       ${futuro ? "" : `<h3>Segna un allenamento a mano</h3><p>Se l'hai fatto senza usare l'app.</p><div class="lettere">${ORDINE.map(w => `<button data-az="segna" data-w="${w}" data-g="${g}" aria-label="Segna allenamento ${w}">${w}</button>`).join("")}</div>`}`;
   }
 
@@ -375,6 +376,28 @@ ${e.rec ? `<div class="btns"><button class="btn" data-az="recupera">Avvia recupe
     if (male) { male[0].focus(); return toast(male[1]); }
     if (Object.keys(o).length < 2) return toast("Scrivi almeno una misura");
     db.corpo = db.corpo.filter(x => x.g !== o.g).concat(o).sort((a, b) => a.g < b.g ? -1 : 1); salva(); giornoCorpo = null; rotta(); toast("Misure salvate");
+  }
+
+  /* ---------- calorie ---------- */
+  const vociDi = es => Object.keys(es).filter(def).map(k => ({ id: idDi(k), e: def(k), r: es[k].filter(r => r.ok) }));
+  /* il peso più recente alla data dell'allenamento, altrimenti il primo registrato dopo */
+  function pesoAl(t) { const p = db.corpo.filter(c => c.peso), g = iso(t); return (p.filter(c => c.g <= g).pop() || p[0])?.peso || null; }
+  function calorie(s) {
+    const l = s.mm ? s : Calorie.lavoro(vociDi(s.es)), kg = pesoAl(s.t);
+    return l.mm ? { min: l.min, kg, v: kg ? Calorie.kcal(l.mm, kg) : null } : null;
+  }
+  const kcalDi = l => { const v = l.map(calorie).filter(c => c?.v).reduce((a, c) => a + c.v, 0); return v ? Calorie.tondo(v) : 0; };
+  function pannelloCalorie(s) {
+    const c = calorie(s); if (!c) return "";
+    if (!c.kg) return `<section class="kcal"><h2>Calorie bruciate</h2><p>Scrivi il tuo peso per avere la stima. Lo salvo tra i dati corporei.</p><form id="pesokcal"><label class="campo"><span>Peso (kg)</span><input class="testo" id="pk" inputmode="decimal" autocomplete="off"></label><div class="btns"><button class="btn nero">Calcola</button></div></form></section>`;
+    const stesso = db.sessioni.filter(x => stessoGiorno(x.t, s.t) && calorie(x));
+    return `<section class="kcal"><h2>Calorie bruciate</h2><p class="grosso">circa ${Calorie.tondo(c.v)} kcal</p><p>Realisticamente tra ${Calorie.tondo(c.v * .8)} e ${Calorie.tondo(c.v * 1.2)}, in circa ${c.min} minuti di allenamento.</p>${stesso.length > 1 ? `<p><strong>In tutta la giornata: circa ${kcalDi(stesso)} kcal</strong> in ${stesso.length} allenamenti.</p>` : ""}</section>
+      <details><summary>Come è calcolata</summary><p>È una stima basata sul tuo peso (${it(c.kg)} kg), sulle serie con la spunta e sui recuperi previsti.</p><ul class="punti">
+      <li>Tapis roulant: formule dell'American College of Sports Medicine, con velocità e pendenza che hai scritto.</li>
+      <li>Pesi, corpo libero e stretching: valori medi di intensità (MET) del Compendium of Physical Activities 2024.</li>
+      <li>Ogni ripetizione conta 4 secondi.</li>
+      <li>Comprende quello che avresti consumato a riposo in quei minuti, ma non il resto della giornata.</li>
+      <li>Non conta i chili sollevati, l'intensità reale e il tempo perso tra gli attrezzi. Se ti reggi ai corrimano del tapis roulant, il consumo vero è più basso.</li></ul></details>`;
   }
 
   let scelto = null;
@@ -409,12 +432,14 @@ ${e.rec ? `<div class="btns"><button class="btn" data-az="recupera">Avvia recupe
       ${pt.map((p, i) => `<circle cx="${X(i)}" cy="${Y(p.v)}" r="5"/>${pt.length < 8 || i === 0 || i === pt.length - 1 ? `<text x="${X(i)}" y="${Y(p.v) - 13}" text-anchor="middle">${it(p.v)}</text>` : ""}`).join("")}
       <text x="${pt.length === 1 ? 170 : 10}" y="170" text-anchor="${pt.length === 1 ? "middle" : "start"}">${gg(pt[0])}</text>${pt.length > 1 ? `<text x="330" y="170" text-anchor="end">${gg(pt[pt.length - 1])}</text>` : ""}</svg>`;
   }
+  let appena = null; /* allenamento appena concluso */
   function sessione(t) {
     const s = db.sessioni.find(x => x.t === t);
     if (!s) return calendario();
     const c = Object.keys(s.es).filter(k => def(k) && s.es[k].some(r => r.ok));
     return `<div class="testa"><a class="indietro" href="#calendario">${FRECCIA}Calendario</a></div><h1>Allenamento ${s.w}: ${esc(s.ti.toLowerCase())}</h1><p style="margin-top:6px">${giorno(s.t, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-      ${c.length ? `<dl>${c.map(k => { const e = def(k); return `<dt>${esc(e.n)}</dt>${s.es[k].filter(r => r.ok).map((r, i) => `<dd>${e.cardio || e.stretch ? "" : `Serie ${i + 1}: `}${testoSerie(e, r)}</dd>`).join("")}`; }).join("")}</dl>` : `<p style="margin-top:14px">Segnato a mano, senza carichi.</p>`}
+      ${appena === s.t ? `<p style="margin-top:12px"><strong>Allenamento concluso e segnato nel calendario. Ottimo lavoro!</strong></p>` : ""}${pannelloCalorie(s)}
+      ${c.length ? `<h2>Cosa hai fatto</h2><dl>${c.map(k => { const e = def(k); return `<dt>${esc(e.n)}</dt>${s.es[k].filter(r => r.ok).map((r, i) => `<dd>${e.cardio || e.stretch ? "" : `Serie ${i + 1}: `}${testoSerie(e, r)}</dd>`).join("")}`; }).join("")}</dl>` : `<p style="margin-top:14px">Segnato a mano, senza carichi.</p>`}
       <div class="btns"><button class="btn linea" data-az="elimina" data-t="${s.t}">Elimina questo allenamento</button></div>`;
   }
   function dati() {
@@ -536,7 +561,14 @@ ${e.rec ? `<div class="btns"><button class="btn" data-az="recupera">Avvia recupe
     if (ev.target.id === "audio" && ev.target.files[0]) Musica.aggiungi(ev.target.files[0]).then(() => { rotta(false); toast("Brano aggiunto e selezionato"); }, x => toast(x.message === "spazio" ? "Il telefono non ha spazio per salvare il brano" : "Questo file audio non si può riprodurre"));
   });
 
-  app.addEventListener("submit", ev => { ev.preventDefault(); if (ev.target.id === "misure") salvaCorpo(); });
+  app.addEventListener("submit", ev => { ev.preventDefault(); if (ev.target.id === "misure") salvaCorpo();
+    if (ev.target.id === "pesokcal") {
+      const c = $("#pk"), v = num(c.value), [, , lo, hi] = MISURE.peso;
+      if (v === null || v < lo || v > hi) { c.classList.add("errore"); c.focus(); return toast(`Scrivi un peso tra ${lo} e ${hi} kg`); }
+      const g = iso(Date.now()), x = db.corpo.find(y => y.g === g); if (x) x.peso = v; else db.corpo.push({ g, peso: v });
+      salva(); rotta(false);
+    }
+  });
   async function leggiPdf(c) {
     const f = c.files[0]; c.value = ""; if (!f) return;
     toast("Leggo il PDF...");
@@ -621,8 +653,9 @@ ${e.rec ? `<div class="btns"><button class="btn" data-az="recupera">Avvia recupe
       chiedi("Concludere l'allenamento?", manca ? `Non completati: ${manca}. Verranno salvate solo le serie con la spunta.` : "Hai completato tutto.", "Concludi", () => {
         const es = {};
         for (const k in z.es) { const r = z.es[k].filter(x => x.ok); if (r.length) es[k] = r; }
-        db.sessioni.push({ w, p: z.p, ti: SCHEDE[w].titolo, t: z.t, es }); db.sessioni.sort((a, c) => a.t - c.t); delete db.bozze[kb(w)]; salva(); fermaTimer();
-        mese = null; scelta = iso(z.t); if (!stessoGiorno(z.t, Date.now())) { const d = new Date(z.t); mese = new Date(d.getFullYear(), d.getMonth(), 1); } location.hash = "#calendario"; toast(`Allenamento ${w} salvato nel calendario`);
+        const { min, mm } = Calorie.lavoro(vociDi(es));
+        db.sessioni.push({ w, p: z.p, ti: SCHEDE[w].titolo, t: z.t, es, min, mm }); db.sessioni.sort((a, c) => a.t - c.t); delete db.bozze[kb(w)]; salva(); fermaTimer();
+        mese = null; scelta = iso(z.t); if (!stessoGiorno(z.t, Date.now())) { const d = new Date(z.t); mese = new Date(d.getFullYear(), d.getMonth(), 1); } appena = z.t; location.hash = `#s-${z.t}`;
       });
     },
     scarta(b) { chiedi("Eliminare i dati inseriti?", "Carichi e ripetizioni di questo allenamento non saranno salvati.", "Elimina", () => { delete db.bozze[kb(b.dataset.w)]; salva(); rotta(); }); },

@@ -14,6 +14,10 @@ Le tre basi in `musica/` (Fuoco, Vermiglio, Nero) sono composte apposta per ques
 
 In GitHub: **Settings**, **Pages**, **Deploy from a branch**, ramo `main`, cartella `/ (root)`, **Save**. Dopo un paio di minuti il sito è all'indirizzo indicato nella stessa pagina.
 
+## Calorie
+
+A fine allenamento `calorie.js` stima le calorie dal peso registrato: equazioni ACSM per il tapis roulant, MET del Compendium of Physical Activities 2024 per il resto. È una stima, con un margine indicativo del 20%.
+
 ## Schede
 
 Da Impostazioni, Le mie schede si carica una scheda in PDF, letta sul dispositivo con pdf.js (`vendor/pdfjs`, licenza Apache 2.0), oppure se ne crea una a mano. Ogni scheda si può modificare e quella in uso guida gli allenamenti.

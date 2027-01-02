@@ -144,3 +144,4 @@ h2::first-letter { text-transform: uppercase; }
 input[type=date].testo { appearance: none; -webkit-appearance: none; min-width: 0; }
 .misura { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--linea); } .misura button:first-child { flex: 1; text-align: left; padding: 12px 0; min-width: 0; } .misura strong { display: block; }
 dialog { max-height: 92dvh; overflow-y: auto; } #v-err { font-weight: 700; margin-top: 10px; } #v-err:not(:empty) { background: var(--fuoco); padding: 10px 12px; border-radius: 10px; } button:disabled { opacity: .4; }
+.kcal { background: var(--fuoco); margin: 18px -18px 0; padding: 16px 18px 20px; } .kcal h2 { margin: 0; } .kcal .grosso { font-size: 40px; font-weight: 900; line-height: 1.1; margin: 6px 0 8px; } .kcal p + p { margin-top: 6px; } .kcal .testo { border-color: #fff; background: #000; } .kcal .testo.errore { background: #9c0a05; }
